@@ -174,10 +174,17 @@ void StartDefaultTask(void *argument)
 void StartSensorTask(void *argument)
 {
   /* USER CODE BEGIN StartSensorTask */
+  uint32_t sensorValue = 0;
+
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	// 0 - 99
+	sensorValue = (sensorValue +1) % 100;
+	osMessageQueuePut(SensorQueueHandle, &sensorValue, 0, 0);
+
+	// 100 Hz publish
+    osDelay(10);
   }
   /* USER CODE END StartSensorTask */
 }
@@ -192,12 +199,28 @@ void StartSensorTask(void *argument)
 void StartControlTask(void *argument)
 {
   /* USER CODE BEGIN StartControlTask */
+  uint32_t sample = 0;
+  uint32_t latest = 0;
+
   /* Infinite loop */
   for(;;)
   {
-	  osThreadFlagsWait(0x1, osFlagsWaitAny, osWaitForever);
-	  HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-    //osDelay(1);
+	// Wait for TIM2 ISR tick
+	osThreadFlagsWait(0x1, osFlagsWaitAny, osWaitForever);
+
+	// Drain queue to get the most recent sensor value
+	while (osMessageQueueGet(SensorQueueHandle, &sample, NULL, 0) == osOK)
+	{
+		latest = sample;
+	}
+
+	// LED behavior based on threshold
+	if (latest >= 50){
+	  HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
+	} else {
+	  HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+	}
+
   }
   /* USER CODE END StartControlTask */
 }

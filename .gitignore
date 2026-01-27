@@ -1,0 +1,25 @@
+# STM32CubeIDE / Eclipse
+.metadata/
+.settings/
+*.launch
+
+# Build outputs
+Debug/
+Release/
+build/
+*.o
+*.a
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+*.su
+
+# CubeIDE generated/temporary
+*.bak
+*.swp
+*.tmp
+.DS_Store
+x_notes.txt

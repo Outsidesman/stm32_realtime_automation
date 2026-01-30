@@ -80,6 +80,11 @@ osMessageQueueId_t SensorQueueHandle;
 const osMessageQueueAttr_t SensorQueue_attributes = {
   .name = "SensorQueue"
 };
+/* Definitions for OutputQueue */
+osMessageQueueId_t OutputQueueHandle;
+const osMessageQueueAttr_t OutputQueue_attributes = {
+  .name = "OutputQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -118,6 +123,9 @@ void MX_FREERTOS_Init(void) {
   /* Create the queue(s) */
   /* creation of SensorQueue */
   SensorQueueHandle = osMessageQueueNew (16, sizeof(uint32_t), &SensorQueue_attributes);
+
+  /* creation of OutputQueue */
+  OutputQueueHandle = osMessageQueueNew (8, sizeof(uint32_t), &OutputQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -174,10 +182,17 @@ void StartDefaultTask(void *argument)
 void StartSensorTask(void *argument)
 {
   /* USER CODE BEGIN StartSensorTask */
+  uint32_t sensorValue = 0;
+
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	// 0 - 99
+	sensorValue = (sensorValue +1) % 100;
+	osMessageQueuePut(SensorQueueHandle, &sensorValue, 0, 0);
+
+	// 100 Hz publish
+    osDelay(10);
   }
   /* USER CODE END StartSensorTask */
 }
@@ -192,12 +207,24 @@ void StartSensorTask(void *argument)
 void StartControlTask(void *argument)
 {
   /* USER CODE BEGIN StartControlTask */
+  uint32_t sample = 0;
+  uint32_t latest = 0;
+
   /* Infinite loop */
   for(;;)
   {
-	  osThreadFlagsWait(0x1, osFlagsWaitAny, osWaitForever);
-	  HAL_GPIO_TogglePin(LD2_GPIO_Port, LD2_Pin);
-    //osDelay(1);
+	// Wait for TIM2 ISR tick
+	osThreadFlagsWait(0x1, osFlagsWaitAny, osWaitForever);
+
+	// Drain queue to get the most recent sensor value
+	while (osMessageQueueGet(SensorQueueHandle, &sample, NULL, 0) == osOK)
+	{
+		latest = sample;
+	}
+
+	// LED behavior based on threshold
+	uint32_t ledCmd = (latest >= 50) ? 1u : 0u;
+	osMessageQueuePut(OutputQueueHandle, &ledCmd, 0, 0);
   }
   /* USER CODE END StartControlTask */
 }
@@ -212,10 +239,19 @@ void StartControlTask(void *argument)
 void StartOutputTask(void *argument)
 {
   /* USER CODE BEGIN StartOutputTask */
+  uint32_t cmd = 0;
+
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+    if (osMessageQueueGet(OutputQueueHandle, &cmd, NULL, osWaitForever) == osOK) {
+    	{
+    		if (cmd)
+    			HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
+    		else
+    			HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+    	}
+    }
   }
   /* USER CODE END StartOutputTask */
 }

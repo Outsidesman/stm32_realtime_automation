@@ -80,6 +80,11 @@ osMessageQueueId_t SensorQueueHandle;
 const osMessageQueueAttr_t SensorQueue_attributes = {
   .name = "SensorQueue"
 };
+/* Definitions for OutputQueue */
+osMessageQueueId_t OutputQueueHandle;
+const osMessageQueueAttr_t OutputQueue_attributes = {
+  .name = "OutputQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
@@ -118,6 +123,9 @@ void MX_FREERTOS_Init(void) {
   /* Create the queue(s) */
   /* creation of SensorQueue */
   SensorQueueHandle = osMessageQueueNew (16, sizeof(uint32_t), &SensorQueue_attributes);
+
+  /* creation of OutputQueue */
+  OutputQueueHandle = osMessageQueueNew (8, sizeof(uint32_t), &OutputQueue_attributes);
 
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
@@ -215,12 +223,8 @@ void StartControlTask(void *argument)
 	}
 
 	// LED behavior based on threshold
-	if (latest >= 50){
-	  HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
-	} else {
-	  HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
-	}
-
+	uint32_t ledCmd = (latest >= 50) ? 1u : 0u;
+	osMessageQueuePut(OutputQueueHandle, &ledCmd, 0, 0);
   }
   /* USER CODE END StartControlTask */
 }
@@ -235,10 +239,19 @@ void StartControlTask(void *argument)
 void StartOutputTask(void *argument)
 {
   /* USER CODE BEGIN StartOutputTask */
+  uint32_t cmd = 0;
+
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+    if (osMessageQueueGet(OutputQueueHandle, &cmd, NULL, osWaitForever) == osOK) {
+    	{
+    		if (cmd)
+    			HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_SET);
+    		else
+    			HAL_GPIO_WritePin(LD2_GPIO_Port, LD2_Pin, GPIO_PIN_RESET);
+    	}
+    }
   }
   /* USER CODE END StartOutputTask */
 }

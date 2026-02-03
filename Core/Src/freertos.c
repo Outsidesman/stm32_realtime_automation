@@ -25,7 +25,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include <string.h>
+#include "usart.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -154,6 +156,13 @@ void MX_FREERTOS_Init(void) {
 
 }
 
+/* USER CODE BEGIN 0 */
+static void uart_print(const char *s)
+{
+	HAL_UART_Transmit(&huart2, (uint8_t*)s, (uint16_t)strlen(s), 100);
+}
+/* USER CODE END 0 */
+
 /* USER CODE BEGIN Header_StartDefaultTask */
 /**
   * @brief  Function implementing the defaultTask thread.
@@ -209,6 +218,7 @@ void StartControlTask(void *argument)
   /* USER CODE BEGIN StartControlTask */
   uint32_t sample = 0;
   uint32_t latest = 0;
+  uint32_t tickCount = 0;
 
   /* Infinite loop */
   for(;;)
@@ -222,9 +232,23 @@ void StartControlTask(void *argument)
 		latest = sample;
 	}
 
+	// Output once twice per second:
+	if ((tickCount % 50) == 0) // ~2 Hz if control tick is 100 Hz
+	{
+		char msg[96];
+		uint32_t ms = HAL_GetTick();	// milliseconds since boot
+		snprintf(msg, sizeof(msg),
+			"t=%lu ms \t latest=%lu \t ledCmd=%lu\r\n",
+			(unsigned long)ms,
+			(unsigned long)latest,
+			(unsigned long)((latest >= 50) ? 1u : 0u));
+		uart_print(msg);
+	}
+
 	// LED behavior based on threshold
 	uint32_t ledCmd = (latest >= 50) ? 1u : 0u;
 	osMessageQueuePut(OutputQueueHandle, &ledCmd, 0, 0);
+	++tickCount;
   }
   /* USER CODE END StartControlTask */
 }

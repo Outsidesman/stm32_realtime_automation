@@ -493,7 +493,6 @@ void StartSELTask(void *argument)
 	// Wait for a  message
 	if (osMessageQueueGet(SELQueueHandle, &m, NULL, osWaitForever) == osOK) {
 		// Print SEL events to UART for now
-
 		log_printf("%-5lu  %-7lu  %-5lu %-13s  0x%02X         %-10s  %-10s  %-10s\r\n",
 		(unsigned long)m.seq,
 		(unsigned long)m.ts_ms,

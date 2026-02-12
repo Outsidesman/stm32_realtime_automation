@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef enum {
 	  MODE_POTENTIOMETER = 0,
 	  MODE_THERMISTOR,
@@ -12,3 +16,7 @@ static const char * const MODE_STRING [MODE_COUNT] = {
 		"THERMISTOR",
 		"PHOTORESISTOR"
 };
+
+#ifdef __cplusplus
+}
+#endif

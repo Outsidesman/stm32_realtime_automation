@@ -19,12 +19,15 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "cmsis_os.h"
+#include "adc.h"
+#include "i2c.h"
 #include "tim.h"
 #include "usart.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "app_flags.h"
 extern osThreadId_t ControlTaskHandle;
 /* USER CODE END Includes */
 
@@ -92,8 +95,11 @@ int main(void)
   MX_GPIO_Init();
   MX_USART2_UART_Init();
   MX_TIM2_Init();
+  MX_I2C1_Init();
+  MX_ADC1_Init();
   /* USER CODE BEGIN 2 */
   HAL_TIM_Base_Start_IT(&htim2);
+  //log_init(); log no longer needs a mutex because it's owned by LogTask().
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -170,11 +176,9 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
   if (htim->Instance == TIM2)
   {
-	osThreadFlagsSet(ControlTaskHandle, 0x1);
+	osThreadFlagsSet(ControlTaskHandle, CTRLFLAG_TICK);
   }
 }
-
-
 /* USER CODE END 4 */
 
 /**

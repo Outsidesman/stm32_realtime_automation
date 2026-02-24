@@ -42,6 +42,10 @@
 #include "sensor_potentiometer.h"
 #include "sel.h"
 #include "app_log.h"
+#include "sensor_aht2x.h"
+#include "app_control.h"
+#include "app_i2c.h"
+#include "app_display.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -61,7 +65,7 @@
 
 /* Private variables ---------------------------------------------------------*/
 /* USER CODE BEGIN Variables */
-
+osMutexId_t I2C1MutexHandle;
 
 /* USER CODE END Variables */
 /* Definitions for defaultTask */
@@ -71,10 +75,10 @@ const osThreadAttr_t defaultTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for SensorTask */
-osThreadId_t SensorTaskHandle;
-const osThreadAttr_t SensorTask_attributes = {
-  .name = "SensorTask",
+/* Definitions for PotentiometerTa */
+osThreadId_t PotentiometerTaHandle;
+const osThreadAttr_t PotentiometerTa_attributes = {
+  .name = "PotentiometerTa",
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
@@ -113,6 +117,13 @@ const osThreadAttr_t LogTask_attributes = {
   .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
+/* Definitions for AHTTask */
+osThreadId_t AHTTaskHandle;
+const osThreadAttr_t AHTTask_attributes = {
+  .name = "AHTTask",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
 /* Definitions for SensorQueue */
 osMessageQueueId_t SensorQueueHandle;
 const osMessageQueueAttr_t SensorQueue_attributes = {
@@ -138,19 +149,24 @@ osMessageQueueId_t LogQueueHandle;
 const osMessageQueueAttr_t LogQueue_attributes = {
   .name = "LogQueue"
 };
+/* Definitions for AHTQueue */
+osMessageQueueId_t AHTQueueHandle;
+const osMessageQueueAttr_t AHTQueue_attributes = {
+  .name = "AHTQueue"
+};
 
 /* Private function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */
-
 /* USER CODE END FunctionPrototypes */
 
 void StartDefaultTask(void *argument);
-void StartSensorTask(void *argument);
+void StartPotentiometerTask(void *argument);
 void StartControlTask(void *argument);
 void StartOutputTask(void *argument);
 void StartDisplayTask(void *argument);
 void StartSELTask(void *argument);
 void StartLogTask(void *argument);
+void StartAHTTask(void *argument);
 
 void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
 
@@ -163,6 +179,9 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN Init */
   // Initialize the log mutex before any tasks start
   app_log_init();
+
+  // Initialize the i2c mutex.
+  I2C1Mutex_Init();
   /* USER CODE END Init */
 
   /* USER CODE BEGIN RTOS_MUTEX */
@@ -193,6 +212,9 @@ void MX_FREERTOS_Init(void) {
   /* creation of LogQueue */
   LogQueueHandle = osMessageQueueNew (32, 104, &LogQueue_attributes);
 
+  /* creation of AHTQueue */
+  AHTQueueHandle = osMessageQueueNew (4, 12, &AHTQueue_attributes);
+
   /* USER CODE BEGIN RTOS_QUEUES */
   /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -201,8 +223,8 @@ void MX_FREERTOS_Init(void) {
   /* creation of defaultTask */
   defaultTaskHandle = osThreadNew(StartDefaultTask, NULL, &defaultTask_attributes);
 
-  /* creation of SensorTask */
-  SensorTaskHandle = osThreadNew(StartSensorTask, NULL, &SensorTask_attributes);
+  /* creation of PotentiometerTa */
+  PotentiometerTaHandle = osThreadNew(StartPotentiometerTask, NULL, &PotentiometerTa_attributes);
 
   /* creation of ControlTask */
   ControlTaskHandle = osThreadNew(StartControlTask, NULL, &ControlTask_attributes);
@@ -218,6 +240,9 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of LogTask */
   LogTaskHandle = osThreadNew(StartLogTask, NULL, &LogTask_attributes);
+
+  /* creation of AHTTask */
+  AHTTaskHandle = osThreadNew(StartAHTTask, NULL, &AHTTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -247,39 +272,40 @@ void StartDefaultTask(void *argument)
   /* USER CODE END StartDefaultTask */
 }
 
-/* USER CODE BEGIN Header_StartSensorTask */
+/* USER CODE BEGIN Header_StartPotentiometerTask */
 /**
-* @brief Function implementing the SensorTask thread.
+* @brief Function implementing the PotentiometerTa thread.
 * @param argument: Not used
 * @retval None
 */
-/* USER CODE END Header_StartSensorTask */
-void StartSensorTask(void *argument)
+/* USER CODE END Header_StartPotentiometerTask */
+void StartPotentiometerTask(void *argument)
 {
-  /* USER CODE BEGIN StartSensorTask */
+  /* USER CODE BEGIN StartPotentiometerTask */
   uint32_t adc_value = 0;
 
   /* Infinite loop */
   for(;;)
   {
-	// Start single conversion
-	HAL_ADC_Start(&hadc1);
+    // Start single conversion
+    HAL_ADC_Start(&hadc1);
 
-	// Wait for conversion to complete
-	if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) {
-		adc_value = (uint32_t)HAL_ADC_GetValue(&hadc1);
-	}
+    // Wait for conversion to complete
+    if (HAL_ADC_PollForConversion(&hadc1, 10) == HAL_OK) {
+        adc_value = (uint32_t)HAL_ADC_GetValue(&hadc1);
+    }
 
-	HAL_ADC_Stop(&hadc1);
+    HAL_ADC_Stop(&hadc1);
 
-	// Push raw ADC reading (0-4095) into the sensor queue
-	osMessageQueuePut(SensorQueueHandle, &adc_value, 0, 0);
+    // Push raw ADC reading (0-4095) into the sensor queue
+    osMessageQueuePut(SensorQueueHandle, &adc_value, 0, 0);
 
-	// 100 Hz publish
+    // 100 Hz publish
     osDelay(10);
   }
-  /* USER CODE END StartSensorTask */
+  /* USER CODE END StartPotentiometerTask */
 }
+
 
 /* USER CODE BEGIN Header_StartControlTask */
 /**
@@ -304,6 +330,14 @@ void StartControlTask(void *argument)
   static PotContext pot;
   Pot_Init(&pot);
 
+  // Note: the scan acquires/releases the log mutex
+  //i2c_scan(&hi2c1);
+
+  // AHT items
+  static Aht2xContext aht;
+  Aht2x_Init(&aht);
+  Aht2xReading latestAht = {0};
+
 
   /* Infinite loop */
   for(;;)
@@ -312,23 +346,20 @@ void StartControlTask(void *argument)
 	uint32_t flags = osThreadFlagsWait(CTRLFLAG_TICK | CTRLFLAG_MODE,
 			                           osFlagsWaitAny, osWaitForever);
 
+	// Drain AHT queue
+	Aht2xReading msg;
+	while (osMessageQueueGet(AHTQueueHandle, &msg, NULL, 0) == osOK) {
+	        latestAht = msg;
+	}
+
+
+	// Debug output only for now
+	//AppDebug_LogAht2xReading(&latestAht);
+
 	// Handle mode flag
 	if (flags & CTRLFLAG_MODE)
 	{
-	  mode = (AppMode)((mode + 1) % MODE_COUNT);
-	  //log_printf("Mode -> %lu\r\n", (unsigned long)mode);
-
-
-	  SELm.ts_ms     = HAL_GetTick();
-	  SELm.seq       = SELSeqNum++;
-	  SELm.raw       = (uint32_t)0;
-	  SELm.source    = (uint8_t)SRC_MODE;
-	  SELm.type      = (uint8_t)EVENT_MODE_CHANGE;
-	  SELm.old_state = (uint8_t)STATE_NONE;
-	  SELm.new_state = (uint8_t)STATE_NONE;
-	  SELm.mode      = (uint32_t)mode;
-
-	  osMessageQueuePut(SELQueueHandle, &SELm, 0, 0);
+		Control_HandleModeFlag(&SELSeqNum, &SELm, &mode);
 	}
 
 	// Handle tick flag
@@ -339,30 +370,14 @@ void StartControlTask(void *argument)
 	  {
 	  	latestADCReading = sampleADC;
 	  }
-	  PotOutputs potOut = Pot_ProcessTick(&pot, latestADCReading, mode);
 
-	  // Send LED command to OutputTask
-	  osMessageQueuePut(OutputQueueHandle, &potOut.ledCmd, 0, 0);
-
-	  // Send the display message to DisplayTask
-	  osMessageQueuePut(DisplayQueueHandle, &potOut.display, 0, 0);
-
-	  if (potOut.hasSEL) {
-		// Build and enqueue the new
-		SELm.ts_ms     = potOut.SEL.ts_ms;
-		SELm.seq       = SELSeqNum++;
-		SELm.raw       = potOut.SEL.raw;
-		SELm.source    = potOut.SEL.source;
-		SELm.type      = potOut.SEL.type;
-		SELm.old_state = potOut.SEL.old_state;
-		SELm.new_state = potOut.SEL.new_state;
-		SELm.mode      = potOut.SEL.mode;
-
-		osMessageQueuePut(SELQueueHandle, &SELm, 0, 0);
-	  }
-
-	  // UART Debug at 2 Hz
-	  //tickDebug(tickCount, latestADCReading);
+      Control_HandleTickFlag(mode,
+                             latestADCReading,
+                             &pot,
+							 &aht,
+                             &latestAht,
+                             &SELSeqNum,
+                             &SELm);
 
 	  ++tickCount;
 	}
@@ -412,15 +427,20 @@ void StartDisplayTask(void *argument)
   // Check I2C connection
   HAL_StatusTypeDef st3c, st3d;
   // Check the status of the I2C lines and initialize the I2C connection
+  osMutexAcquire(I2C1MutexHandle, osWaitForever);
   st3c = HAL_I2C_IsDeviceReady(&hi2c1, SSD_1306_I2C_ADDR_A, 2, 100);
   st3d = HAL_I2C_IsDeviceReady(&hi2c1, SSD_1306_I2C_ADDR_B, 2, 100);
+  osMutexRelease(I2C1MutexHandle);
   if (st3c && st3d) {
 	  log_printf("I2C ERROR.\r\n");
 	  log_printf("I2C probe: I2C_A=%d  I2C_B=%d\r\n", (int)st3c, (int)st3d);
   }
 
-  // Initialize the I2C connection
+  // Initialize the SSD's I2C connection
+  osMutexAcquire(I2C1MutexHandle, osWaitForever);
   SSD1306_Init(&hi2c1);
+  osMutexRelease(I2C1MutexHandle);
+
 
   DisplayMsg m;
   /* Infinite loop */
@@ -428,44 +448,17 @@ void StartDisplayTask(void *argument)
   {
 	// Wait for at least one message
 	if (osMessageQueueGet(DisplayQueueHandle, &m, NULL, osWaitForever) == osOK) {
-	  // Drain any queued messages so we only keep the latest one
 	  DisplayMsg tmp;
+	  // Drain any queued messages so we only keep the latest one
 	  while (osMessageQueueGet(DisplayQueueHandle, &tmp, NULL, 0) == osOK) {
 		  m = tmp;
 	  }
-	  // Render using the most recent m
-	  SSD1306_Fill(0);
-	  SSD1306_SetCursor(0, 0);
-	  SSD1306_WriteString("Sensor Dashboard", &Font_5x7, 1);
 
-	  // Print mode
-	  SSD1306_SetCursor(0,16);
-	  SSD1306_WriteString("MODE: ", &Font_5x7, 1);
-	  SSD1306_SetCursor(36, 16);
-	  const char *modeStr = "MODE?";
-	  modeStr = MODE_STRING[m.mode];
-	  SSD1306_WriteString(modeStr, &Font_5x7, 1);
-
-	  // Print state
-	  SSD1306_SetCursor(0, 32);
-	  SSD1306_WriteString("STATE: ", &Font_5x7, 1);
-	  SSD1306_SetCursor(42, 32);
-	  const char *stateStr = "STATE?";
-	  stateStr = STATE_STRING[m.state];
-	  SSD1306_WriteString(stateStr, &Font_5x7, 1);
-
-
-	  // Print latest and LED to UART
-	  char line[32];
-	  snprintf(line, sizeof(line), "latest=%lu", (unsigned long)m.latest);
-	  SSD1306_SetCursor(0, 48);
-	  SSD1306_WriteString(line, &Font_5x7, 1);
-
-
-	  SSD1306_UpdateScreen();
+	  // Render using the most recent display message
+	  AppDisplay_RenderDashboard(&m);
 	  osDelay(100);	// 100 ms
 	}
-    //osDelay(1000);
+
   }
   /* USER CODE END StartDisplayTask */
 }
@@ -482,10 +475,8 @@ void StartSELTask(void *argument)
   /* USER CODE BEGIN StartSELTask */
   SELMsg m;
 
-  // Header row
-  // Clear the display
-  log_printf("\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n");
-  log_printf("SEQ#...MS.......RAW...SOURCE.........EVENT_FLAGS..OLD_STATE...NEW_STATE...DASHBOARD....\r\n");
+  // Clear UART
+  init_SEL_window();
 
   /* Infinite loop */
   for(;;)
@@ -493,19 +484,8 @@ void StartSELTask(void *argument)
 	// Wait for a  message
 	if (osMessageQueueGet(SELQueueHandle, &m, NULL, osWaitForever) == osOK) {
 		// Print SEL events to UART for now
-		log_printf("%-5lu  %-7lu  %-5lu %-13s  0x%02X         %-10s  %-10s  %-10s\r\n",
-		(unsigned long)m.seq,
-		(unsigned long)m.ts_ms,
-		(unsigned long)m.raw,
-		SOURCE_STRING[(uint8_t)m.source],
-		m.type,
-		STATE_STRING[(uint8_t)m.old_state],
-		STATE_STRING[(uint8_t)m.new_state],
-		MODE_STRING[(uint8_t)m.mode]);
-		// TODO: Add SEL event string to file.
-
+		write_SEL_entry(&m);
 	}
-    //osDelay(1);
   }
   /* USER CODE END StartSELTask */
 }
@@ -520,7 +500,8 @@ void StartSELTask(void *argument)
 void StartLogTask(void *argument)
 {
   /* USER CODE BEGIN StartLogTask */
-	LogMsg m;
+  LogMsg m;
+
   /* Infinite loop */
   for(;;)
   {
@@ -530,6 +511,48 @@ void StartLogTask(void *argument)
     //osDelay(1);
   }
   /* USER CODE END StartLogTask */
+}
+
+/* USER CODE BEGIN Header_StartAHTTask */
+/**
+* @brief Function implementing the AHTTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartAHTTask */
+void StartAHTTask(void *argument)
+{
+  /* USER CODE BEGIN StartAHTTask */
+	  log_printf("AhtTask starting...\r\n");
+
+	  // One-time AHT init
+	  if (AHT2x_Init_LowLevel() != HAL_OK) {
+	      log_printf("AHT2x init failed (continuing anyway)...\r\n");
+	  }
+
+	  Aht2xReading reading;
+
+	  for(;;)
+	  {
+	      HAL_StatusTypeDef st = AHT2x_ReadMeasurement(&reading);
+
+	      if (st == HAL_OK && reading.valid) {
+	          // Push to queue
+	          osStatus_t qst = osMessageQueuePut(AHTQueueHandle,
+	                                             &reading,
+	                                             0,   // priority
+	                                             0);  // no timeout
+
+	          if (qst != osOK) {
+	              log_printf("AHT2x: AhtQueue full, dropping reading\r\n");
+	          }
+	      } else {
+	          log_printf("AHT2x: read failed\r\n");
+	      }
+
+	      osDelay(1000); // 1 Hz sampling
+	  }
+  /* USER CODE END StartAHTTask */
 }
 
 /* Private application code --------------------------------------------------*/

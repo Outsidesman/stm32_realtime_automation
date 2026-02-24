@@ -7,8 +7,13 @@ ThresholdState threshold_raw_to_state(uint32_t raw, uint32_t min_raw, uint32_t m
   	return (ThresholdState)(scaled + 1u);
 }
 
+ThresholdState threshold_float_to_state(float raw, float min_raw, float max_raw) {
+	uint32_t scaled = THRESH_SCALED(raw, min_raw, max_raw);
+	return (ThresholdState)(scaled + 1u);
+}
 
-ThresholdState hyst_update_state(ThresholdState prev_stable_state,
+
+ThresholdState adc_update_state_with_hysteresis(ThresholdState prev_stable_state,
                                  uint32_t min_raw,
                                  uint32_t max_raw,
                                  uint32_t raw_value,

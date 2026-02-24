@@ -25,7 +25,8 @@ static const char * const TYPE_STRING [EVENT_COUNT] = {
 typedef enum {
 	SRC_MODE,
 	SRC_POT,
-	SRC_THERM,
+	SRC_AHT_TEMP,
+	SRC_AHT_HUMID,
 	SRC_BUTTON,
 	SRC_COUNT
 } SELSource;
@@ -34,7 +35,8 @@ typedef enum {
 static const char * const SOURCE_STRING [SRC_COUNT] = {
 	"MODE_CHANGE",
 	"POTENTIOMETER",
-	"THERMISTOR",
+	"TEMPERATURE",
+	"HUMIDITY",
 	"BUTTON",
 };
 
@@ -50,6 +52,12 @@ typedef struct {
   uint8_t  reserved[3]; // pad to 4-byte align
 } SELMsg;
 
+
+// Clear the UART screen and write the SEL header row
+void init_SEL_window(void);
+
+// Write a SEL entry to UART
+void write_SEL_entry(SELMsg *message);
 
 #ifdef __cplusplus
 }

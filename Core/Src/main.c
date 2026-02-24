@@ -28,6 +28,9 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "app_flags.h"
+#include "app_log.h"
+#include "app_i2c.h"
+#include <string.h>
 extern osThreadId_t ControlTaskHandle;
 /* USER CODE END Includes */
 
@@ -61,6 +64,7 @@ void MX_FREERTOS_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+/* Private debug helper */
 
 /* USER CODE END 0 */
 

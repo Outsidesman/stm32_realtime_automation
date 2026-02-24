@@ -233,7 +233,7 @@ static HAL_StatusTypeDef ssd1306_write_cmd(uint8_t cmd)
 static HAL_StatusTypeDef ssd1306_write_cmds(const uint8_t *cmds, size_t n)
 {
   // Send as (0x00 + cmd) pairs.
-  // For simplicity and reliability, send one command per transaction.
+  // Send one command per transaction.
   for (size_t i = 0; i < n; i++) {
     HAL_StatusTypeDef st = ssd1306_write_cmd(cmds[i]);
     if (st != HAL_OK) return st;

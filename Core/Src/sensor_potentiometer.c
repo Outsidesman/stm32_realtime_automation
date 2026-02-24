@@ -31,9 +31,8 @@ PotOutputs Pot_ProcessTick(PotContext *context, uint32_t latestADCReading, AppMo
 		currentState = threshold_raw_to_state(latestADCReading, ADC_MIN_RAW, ADC_MAX_RAW);
 	}
 
-	else
-	{
-		currentState = hyst_update_state(
+	else {
+		currentState = adc_update_state_with_hysteresis(
 		    context->prev_state,
 		    ADC_MIN_RAW, ADC_MAX_RAW,
 		    latestADCReading,
@@ -49,11 +48,6 @@ PotOutputs Pot_ProcessTick(PotContext *context, uint32_t latestADCReading, AppMo
 		if(currentState != context->prev_state) {
 			newEventFlags |= EVENT_STATE_CHANGE;
 		}
-		// Adding a new SEL event every time the sensor reading
-		// changes is too much for now.
-		//if(latestADCReading != context->prev_ADCReading) {
-		//	newEventFlags |= EVENT_SENSOR_CHANGE;
-		//}
 	}
 
 	// If there is a new event, build SEL message

@@ -1,9 +1,11 @@
 #include "app_log.h"
 
-#include "cmsis_os.h"	// osMessageQueuePut, osKernelGetState
-#include <string.h>		// strlen, memcpy
-#include <stdio.h>		// vsnprintf
+#include "cmsis_os.h"
+#include <string.h>
+#include <stdio.h>
 #include <stdarg.h>
+
+#include "usart.h"
 
 #include "cmsis_gcc.h"
 
@@ -64,7 +66,7 @@ void log_printf(const char *fmt, ...){
   if (g_logFmtMutex && osKernelGetState() == osKernelRunning) {
 	  osMutexAcquire(g_logFmtMutex, osWaitForever);
   }
-  // ----------------------------------------------------------
+
 
   va_start(ap, fmt);
   int written = vsnprintf(m.text, LOG_MSG_MAX, fmt, ap);
@@ -74,7 +76,7 @@ void log_printf(const char *fmt, ...){
   if (g_logFmtMutex && osKernelGetState() == osKernelRunning) {
 	  osMutexRelease(g_logFmtMutex);
   }
-  // ----------------------------------------------------------
+
 
   // -vsnprintf returns number that would have been written
   //  (excluding null)

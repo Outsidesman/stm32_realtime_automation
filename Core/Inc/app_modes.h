@@ -6,15 +6,15 @@ extern "C" {
 
 typedef enum {
 	  MODE_POTENTIOMETER = 0,
-	  MODE_THERMISTOR,
-	  MODE_PHOTORESISTOR,
+	  MODE_R_HUMIDITY,
+	  MODE_TEMPERATURE,
 	  MODE_COUNT
 } AppMode;
 
 static const char * const MODE_STRING [MODE_COUNT] = {
 		"POTENTIOMETER",
-		"THERMISTOR",
-		"PHOTORESISTOR"
+		"HUMIDITY",
+		"TEMPERATURE"
 };
 
 #ifdef __cplusplus

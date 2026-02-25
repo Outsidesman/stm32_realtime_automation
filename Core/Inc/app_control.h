@@ -1,12 +1,12 @@
 #pragma once
 
 #include <stdint.h>
-#include "app_messages.h"   	  // SELMsg
-#include "app_modes.h"      	  // AppMode
-#include "app_thresholds.h" 	  // ThresholdState
-#include "sensor_aht2x.h"   	  // Aht2xContext, Aht2xReading
-#include "sensor_potentiometer.h" // PotContext
-#include "sel.h"            	  // SRC_* enums, EVENT_* enums
+#include "app_messages.h"
+#include "app_modes.h"
+#include "app_thresholds.h"
+#include "sensor_aht2x.h"
+#include "sensor_potentiometer.h"
+#include "sel.h"
 #include "app_flags.h"
 
 #ifdef __cplusplus

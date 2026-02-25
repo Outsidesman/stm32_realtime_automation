@@ -74,8 +74,6 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 #define B1_Pin GPIO_PIN_13
-void i2c_scan(I2C_HandleTypeDef *hi2c);
-void i2c1_recover_if_busy(void);
 
 /* USER CODE END Private defines */
 

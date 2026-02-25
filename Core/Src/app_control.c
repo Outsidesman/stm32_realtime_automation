@@ -1,7 +1,7 @@
 #include "app_control.h"
-#include "cmsis_os2.h"      // for osMessageQueuePut
-#include "main.h"           // for SELQueueHandle extern
-//#include "queue_handles.h"  // optional: wherever you declare SELQueueHandle, if you have such a header
+#include "cmsis_os2.h"
+#include "main.h"
+
 
 // Bring in the QueueHandles from freertos.c
 extern osMessageQueueId_t SELQueueHandle;
@@ -31,7 +31,7 @@ void Control_EnqueueSEL(SELMsg *SELm,
     osMessageQueuePut(SELQueueHandle, SELm, 0, 0);
 }
 
-// Convenience wrapper for emitting a state-change SEL (old→new threshold band).
+// Convenience wrapper invoking a state change SEL
 void Control_EnqueueStateChangeSEL(SELMsg *SELm,
                                    uint32_t *pSELSeqNum,
                                    uint32_t raw,

@@ -7,7 +7,7 @@ extern "C" {
 #endif
 
 
-// ControlTask event flags (ghread flags signaled to ControlTask)
+// ControlTask event flags (thread flags signaled to ControlTask)
 #define CTRLFLAG_TICK   	(1u << 0)	// Periodic control loop tick (TIM2 ISR)
 #define CTRLFLAG_MODE   	(1u << 1)	// External mode-change request (button EXTI)
 

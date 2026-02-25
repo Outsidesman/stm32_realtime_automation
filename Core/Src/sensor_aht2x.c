@@ -196,8 +196,7 @@ Aht2xReport Aht2x_ProcessTick(Aht2xContext *ctx, Aht2xReading latest, AppMode mo
         r.change_flags |= AHT2X_READING_VALID_CHANGED;
     }
 
-    // If invalid reading, do not update stable states (Direction A policy)
-    // You can change this to force STATE_NONE if you prefer.
+    // If invalid reading, do not update stable states
     if (!latest.valid)
     {
         ctx->prev_reading = latest;

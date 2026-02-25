@@ -2,11 +2,31 @@
 #include "app_display.h"
 #include "app_modes.h"
 #include "app_thresholds.h"
-#include "main.h"        // for I2C1MutexHandle extern
-#include "cmsis_os2.h"   // osMutexAcquire/Release
+#include "app_log.h"
+#include "i2c.h"
+#include "main.h"
+#include "cmsis_os2.h"
+#include "ssd1306.h"
 
 // I2C1 mutex is created in freertos.c
 extern osMutexId_t I2C1MutexHandle;
+
+void AppDisplay_ProbeOledI2C(void)
+{
+    HAL_StatusTypeDef st3c, st3d;
+
+    osMutexAcquire(I2C1MutexHandle, osWaitForever);
+
+    st3c = HAL_I2C_IsDeviceReady(&hi2c1, SSD1306_I2C_ADDR_A, 2, 100);
+    st3d = HAL_I2C_IsDeviceReady(&hi2c1, SSD1306_I2C_ADDR_B, 2, 100);
+
+    osMutexRelease(I2C1MutexHandle);
+
+    if (st3c && st3d) {
+        log_printf("I2C ERROR.\r\n");
+        log_printf("I2C probe: I2C_A=%d  I2C_B=%d\r\n", (int)st3c, (int)st3d);
+    }
+}
 
 void AppDisplay_RenderDashboard(const DisplayMsg *m)
 {
@@ -52,7 +72,7 @@ void AppDisplay_RenderDashboard(const DisplayMsg *m)
             int32_t v_frac = v100 >= 0 ? (v100 % 100) : -(v100 % 100);
 
             // e.g. "23.45 C"
-            snprintf(line, sizeof(line), "%ld.%02ld DEGREES C",
+            snprintf(line, sizeof(line), "%ld.%02ld C",
                      (long)v_int, (long)v_frac);
             break;
         }

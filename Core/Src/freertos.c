@@ -425,16 +425,7 @@ void StartDisplayTask(void *argument)
   /* USER CODE BEGIN StartDisplayTask */
 
   // Check I2C connection
-  HAL_StatusTypeDef st3c, st3d;
-  // Check the status of the I2C lines and initialize the I2C connection
-  osMutexAcquire(I2C1MutexHandle, osWaitForever);
-  st3c = HAL_I2C_IsDeviceReady(&hi2c1, SSD_1306_I2C_ADDR_A, 2, 100);
-  st3d = HAL_I2C_IsDeviceReady(&hi2c1, SSD_1306_I2C_ADDR_B, 2, 100);
-  osMutexRelease(I2C1MutexHandle);
-  if (st3c && st3d) {
-	  log_printf("I2C ERROR.\r\n");
-	  log_printf("I2C probe: I2C_A=%d  I2C_B=%d\r\n", (int)st3c, (int)st3d);
-  }
+  AppDisplay_ProbeOledI2C();
 
   // Initialize the SSD's I2C connection
   osMutexAcquire(I2C1MutexHandle, osWaitForever);

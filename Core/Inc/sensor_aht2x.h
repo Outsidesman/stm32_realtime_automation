@@ -16,7 +16,7 @@ extern "C" {
 #define AHT2X_READING_VALID_CHANGED  (1u << 2)
 
 
-/* ---- Temperature (°C) ---- */
+/* ---- Temperature (C) ---- */
 #define AHT2X_TEMP_HYST_C         (0.0f)
 
 #define AHT2X_TEMP_FAIL_LOW_C     (-20.0f)
@@ -37,7 +37,6 @@ extern "C" {
 #define AHT2X_RH_FAIL_HIGH_PCT    (90.0f)
 
 
-// Types
 typedef struct {
     float temp_c;
     float rh_pct;
@@ -57,10 +56,6 @@ typedef struct {
     uint32_t       change_flags;
 } Aht2xReport;
 
-/* ============================================================
- * Public API
- * ============================================================ */
-
 void Aht2x_Init(Aht2xContext *ctx);
 
 Aht2xReport Aht2x_ProcessTick(
@@ -69,7 +64,6 @@ Aht2xReport Aht2x_ProcessTick(
 	AppMode       mode
 );
 
-/* Thin wrappers */
 ThresholdState aht2x_temp_update_state(ThresholdState prev, float temp_c);
 ThresholdState aht2x_rh_update_state(ThresholdState prev, float rh_pct);
 

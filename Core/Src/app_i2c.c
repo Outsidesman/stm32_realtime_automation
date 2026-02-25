@@ -1,6 +1,6 @@
 #include "app_i2c.h"
 #include "app_log.h"
-#include "cmsis_os2.h"  // osMutexAcquire / osMutexRelease
+#include "cmsis_os2.h"
 #include "main.h"
 #include "i2c.h"
 

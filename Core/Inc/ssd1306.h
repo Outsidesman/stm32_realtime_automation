@@ -8,10 +8,13 @@
 extern "C" {
 #endif
 
-// SSD1306 I2C address is usually 0x3C (7 bit). Some modules are 0x3D.
-#ifndef SSD1306_I2C_ADDR
-#define SSD1306_I2C_ADDR (0x3C)
-#endif
+// I2C address for the SSD1306 module is 0x3C (7 bit). Some modules are 0x3D.
+#define SSD1306_I2C_ADDR_A (0x3C)
+#define SSD1306_I2C_ADDR_B (0x3D)
+
+// Our module:
+#define SSD1306_I2C_ADDR   SSD1306_I2C_ADDR_A
+
 
 #define SSD1306_WIDTH  128u
 #define SSD1306_HEIGHT 64u
